@@ -19,16 +19,16 @@ The following sections will describe how to create, install, and use plugins. Ch
 
 ## Plugin naming and versioning
 
-The examples in this document use the same plugin name, `my-plugin`, but they show both versioned and unversioned alternatives, so check which form each example uses before combining them: the sidecar manifest below declares `version: v1.0`, so an Application using that plugin must select `my-plugin-v1.0`, while the unversioned examples are selected as plain `my-plugin`. The name appears in three places, and they must agree:
+The examples in this document use `my-plugin` for both versioned and unversioned alternatives. Check which form each example uses before combining them. When explicitly selecting a plugin by name, use `my-plugin-v1.0` for the sidecar manifest declaring `version: v1.0`, or `my-plugin` for the unversioned examples. An Application can also omit the plugin name and use the plugin's discovery rules. For explicit selection, the following fields determine the name:
 
 1. `metadata.name` in the `ConfigManagementPlugin` manifest, combined with the optional `spec.version`, forms the plugin identity. The resolved name (`metadata.name`, or `<metadata.name>-<spec.version>` when a version is declared) must be unique within a given Argo CD instance.
-2. `spec.source.plugin.name` in the Application selects the plugin. If the plugin does not declare a version, use the plugin name exactly: `name: my-plugin`.
-3. If the plugin manifest declares `spec.version` (for example `version: v1.0`), the Application must reference it as `<plugin name>-<plugin version>`: `name: my-plugin-v1.0`.
+2. When `spec.source.plugin.name` is set in the Application, it selects the plugin by its resolved name. For an unversioned plugin, use `name: my-plugin`.
+3. For a versioned plugin, explicitly select it as `<plugin name>-<plugin version>`: `name: my-plugin-v1.0`. If the Application omits the name, a plugin with matching discovery rules can be selected automatically.
 
 Versioning lets you run multiple versions of the same plugin side by side while migrating Applications (for example from `my-plugin-v1.0` to `my-plugin-v2.0`). Each version is a separate sidecar with its own `ConfigManagementPlugin` manifest; `metadata.name` stays the same and the version distinguishes them.
 
 > [!NOTE]
-> If an Application fails because the plugin is not supported or not found, check these three places first: a mismatch between `metadata.name`, `spec.version`, and `spec.source.plugin.name` is the most common cause.
+> If an explicitly named plugin is not found, check that `spec.source.plugin.name` matches the resolved name derived from `metadata.name` and `spec.version`. If the Application relies on automatic discovery, check that the discovery rule matches its repository.
 
 ## Installing a config management plugin
 
@@ -47,8 +47,8 @@ metadata:
   # The name of the plugin must be unique within a given Argo CD instance.
   name: my-plugin
 spec:
-  # The version of your plugin. Optional. If specified, the Application's spec.source.plugin.name field
-  # must be <plugin name>-<plugin version>.
+  # The version of your plugin. Optional. If specified and the Application selects the plugin by name,
+  # spec.source.plugin.name must be <plugin name>-<plugin version>.
   version: v1.0
   # The init command runs in the Application source directory at the beginning of each manifest generation. The init
   # command can output anything. A non-zero status code will fail manifest generation.
